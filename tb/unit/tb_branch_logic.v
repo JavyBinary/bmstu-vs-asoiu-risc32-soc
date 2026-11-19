@@ -5,6 +5,8 @@ module tb_branch_logic;
     reg  [17:0] imm18;
     reg  [2:0]  branch_type;
     reg         is_jump;
+    reg         is_jr;
+    reg  [9:0]  jr_target;
     reg         flag_z, flag_n, flag_c, flag_v;
     wire [9:0]  next_pc;
     wire        branch_taken;
@@ -14,6 +16,8 @@ module tb_branch_logic;
         .imm18(imm18),
         .branch_type(branch_type),
         .is_jump(is_jump),
+        .is_jr(is_jr),
+        .jr_target(jr_target),
         .flag_z(flag_z),
         .flag_n(flag_n),
         .flag_c(flag_c),
@@ -27,6 +31,8 @@ module tb_branch_logic;
         imm18 = 18'd5;
         branch_type = 3'b000;
         is_jump = 0;
+        is_jr = 0;
+        jr_target = 10'd42;
         flag_z = 0; flag_n = 0; flag_c = 0; flag_v = 0;
         #10;
         // Normal sequential step: next_pc = 11
@@ -65,7 +71,14 @@ module tb_branch_logic;
             $display("[FAIL] BGE N==V expected 16, got %d", next_pc); $fatal;
         end
 
-        $display("[PASS] Module Branch Logic: conditions BEQ, BNE, BLT, BGE, JMP verified!");
+        // JR to jr_target=42
+        branch_type = 3'b000; is_jr = 1; jr_target = 10'd42; #10;
+        if (next_pc !== 10'd42 || branch_taken !== 1) begin
+            $display("[FAIL] JR expected 42, got %d", next_pc); $fatal;
+        end
+        is_jr = 0;
+
+        $display("[PASS] Module Branch Logic: conditions BEQ, BNE, BLT, BGE, JMP, JR verified!");
         $finish;
     end
 endmodule

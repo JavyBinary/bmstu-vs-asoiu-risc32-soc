@@ -7,16 +7,20 @@ module mmio_controller #(
     input  wire        clk,
     input  wire        rst_n,
     input  wire        sel,          // mmio_sel
-    input  wire        we,           // mmio_we
-    input  wire [3:0]  addr,         // mmio_addr (0x0 .. 0xC)
+    input  wire        re,           // mmio_re (активен только при LW)
+    input  wire        we,           // mmio_we (активен только при SW)
+    input  wire [3:0]  addr,         // mmio_addr (0x0 .. 0xF)
     input  wire [31:0] wdata,
     output reg  [31:0] rdata,
 
     // Внешние порты
     input  wire [1:0]  btn_pins,     // [0] Left, [1] Right
+    input  wire [7:0]  cfg_switches, // Аппаратные DIP-переключатели (0x100F)
     input  wire        uart_rx_pin,
     output reg         uart_tx_pin,
-    output wire [63:0] led_matrix
+    output wire [63:0] led_matrix,
+    output reg  [15:0] seg7_data,    // Регистр индикации счета/уровня (0x100D)
+    output reg  [7:0]  buzzer_tone   // Регистр звуковых событий (0x100E)
 );
 
     // ==========================================
@@ -61,8 +65,8 @@ module mmio_controller #(
             rx_byte    <= 0;
             rx_ready   <= 0;
         end else begin
-            // Сброс флага готовности по чтению 0x1001
-            if (sel && !we && (addr == 4'h1)) begin
+            // Сброс флага готовности по факту реального чтения LW из 0x1001
+            if (re && !we && (addr == 4'h1)) begin
                 rx_ready <= 1'b0;
             end
 
@@ -204,6 +208,22 @@ module mmio_controller #(
     end
 
     // ==========================================
+    // 6. Индикация (0x100D) и звуковой порт (0x100E)
+    // ==========================================
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            seg7_data   <= 16'd0;
+            buzzer_tone <= 8'd0;
+        end else if (sel && we) begin
+            if (addr == 4'hD) begin
+                seg7_data <= wdata[15:0];
+            end else if (addr == 4'hE) begin
+                buzzer_tone <= wdata[7:0];
+            end
+        end
+    end
+
+    // ==========================================
     // Мультиплексор чтения MMIO
     // ==========================================
     wire [7:0] current_led_row = (addr >= 4'h4 && addr <= 4'hB) ? led_rows[addr - 4'h4] : 8'd0;
@@ -217,6 +237,9 @@ module mmio_controller #(
             4'h4, 4'h5, 4'h6, 4'h7,
             4'h8, 4'h9, 4'hA, 4'hB: rdata = {24'd0, current_led_row}; // 0x1004..0x100B LED_ROW0..7
             4'hC: rdata = {prescaler, 15'd0, tick_flag};       // 0x100C GAME_TIMER
+            4'hD: rdata = {16'd0, seg7_data};                  // 0x100D SCORE_DISP
+            4'hE: rdata = {24'd0, buzzer_tone};                // 0x100E BUZZER_CTRL
+            4'hF: rdata = {24'd0, cfg_switches};               // 0x100F CFG_SWITCHES
             default: rdata = 32'd0;
         endcase
     end

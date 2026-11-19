@@ -54,6 +54,11 @@ module alu (
                 c_out  = 1'b0;
                 v_out  = 1'b0;
             end
+            4'b0111: begin // COLLISION_CHK: 1 если (a & b) != 0, иначе 0
+                result = ((a & b) != 32'd0) ? 32'd1 : 32'd0;
+                c_out  = 1'b0;
+                v_out  = 1'b0;
+            end
             default: begin
                 result = a + b;
                 c_out  = 1'b0;

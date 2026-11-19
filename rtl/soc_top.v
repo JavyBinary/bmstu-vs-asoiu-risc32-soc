@@ -8,9 +8,12 @@ module soc_top #(
     input  wire        clk,
     input  wire        rst_n,
     input  wire [1:0]  btn_pins,
+    input  wire [7:0]  cfg_switches,
     input  wire        uart_rx,
     output wire        uart_tx,
     output wire [63:0] led_matrix,
+    output wire [15:0] seg7_data,
+    output wire [7:0]  buzzer_tone,
     output wire        halted
 );
 
@@ -25,11 +28,13 @@ module soc_top #(
     wire [3:0]  alu_op;
     wire        alu_b_sel;
     wire        reg_we;
+    wire        mem_re;
     wire        mem_we;
     wire [1:0]  wb_sel;
     wire        flags_we;
     wire [2:0]  branch_type;
     wire        is_jump;
+    wire        is_jr;
     wire        is_halt;
 
     assign halted = is_halt;
@@ -64,11 +69,13 @@ module soc_top #(
         .alu_op(alu_op),
         .alu_b_sel(alu_b_sel),
         .reg_we(reg_we),
+        .mem_re(mem_re),
         .mem_we(mem_we),
         .wb_sel(wb_sel),
         .flags_we(flags_we),
         .branch_type(branch_type),
         .is_jump(is_jump),
+        .is_jr(is_jr),
         .is_halt(is_halt)
     );
 
@@ -143,6 +150,8 @@ module soc_top #(
         .imm18(instr[17:0]),
         .branch_type(branch_type),
         .is_jump(is_jump),
+        .is_jr(is_jr),
+        .jr_target(rs1_data[9:0]),
         .flag_z(flag_z),
         .flag_n(flag_n),
         .flag_c(flag_c),
@@ -168,12 +177,13 @@ module soc_top #(
     wire [31:0] mmio_rdata;
     wire        ram_sel, ram_we;
     wire [9:0]  ram_addr;
-    wire        mmio_sel, mmio_we;
+    wire        mmio_sel, mmio_re, mmio_we;
     wire [3:0]  mmio_addr;
     wire [31:0] mem_read_data;
 
     addr_decoder addr_dec_inst (
         .addr(alu_res),
+        .mem_re(mem_re),
         .mem_we(mem_we),
         .ram_rdata(ram_rdata),
         .mmio_rdata(mmio_rdata),
@@ -181,6 +191,7 @@ module soc_top #(
         .ram_we(ram_we),
         .ram_addr(ram_addr),
         .mmio_sel(mmio_sel),
+        .mmio_re(mmio_re),
         .mmio_we(mmio_we),
         .mmio_addr(mmio_addr),
         .read_data(mem_read_data)
@@ -201,14 +212,18 @@ module soc_top #(
         .clk(clk),
         .rst_n(rst_n),
         .sel(mmio_sel),
+        .re(mmio_re),
         .we(mmio_we),
         .addr(mmio_addr),
         .wdata(rs2_data),
         .rdata(mmio_rdata),
         .btn_pins(btn_pins),
+        .cfg_switches(cfg_switches),
         .uart_rx_pin(uart_rx),
         .uart_tx_pin(uart_tx),
-        .led_matrix(led_matrix)
+        .led_matrix(led_matrix),
+        .seg7_data(seg7_data),
+        .buzzer_tone(buzzer_tone)
     );
 
     // ==========================================

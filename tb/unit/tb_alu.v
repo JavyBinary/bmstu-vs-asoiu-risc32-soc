@@ -119,7 +119,23 @@ module tb_alu;
             $fatal;
         end
 
-        // 7. Verify flags_reg saved the last flags
+        // 6.5 COLLISION_CHK (4'b0111)
+        a = 32'h00000018; b = 32'h00000010; alu_op = 4'b0111; // hit
+        #10;
+        if (result !== 32'd1 || z_out !== 0) begin
+            $display("[FAIL] COLLISION_CHK hit failed! res=%d z=%b", result, z_out);
+            $fatal;
+        end
+        a = 32'h00000018; b = 32'h00000004; alu_op = 4'b0111; // miss
+        #10;
+        if (result !== 32'd0 || z_out !== 1) begin
+            $display("[FAIL] COLLISION_CHK miss failed! res=%d z=%b", result, z_out);
+            $fatal;
+        end
+
+        // 7. Verify flags_reg saved the last flags (Z=1 from miss above, keep testing we=0)
+        a = 32'd10; b = 32'd20; alu_op = 4'b0000; // Z=0
+        #10;
         flags_we = 0;
         a = 32'd100; b = 32'd100; alu_op = 4'b0001; // would produce Z=1
         #10;

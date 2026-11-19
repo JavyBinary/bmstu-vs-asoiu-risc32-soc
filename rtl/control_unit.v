@@ -5,11 +5,13 @@ module control_unit (
     output reg  [3:0]  alu_op,       // Код операции для АЛУ
     output reg         alu_b_sel,    // Выбор операнда B АЛУ (0: rs2, 1: imm32)
     output reg         reg_we,       // Разрешение записи в регистровый файл
-    output reg         mem_we,       // Разрешение записи в память / MMIO
+    output reg         mem_re,       // Разрешение чтения памяти / MMIO (LW)
+    output reg         mem_we,       // Разрешение записи в память / MMIO (SW)
     output reg  [1:0]  wb_sel,       // Источник записи в РОН (0:ALU, 1:MEM, 2:RAND, 3:PC+1)
     output reg         flags_we,     // Разрешение обновления регистра флагов NZCV
     output reg  [2:0]  branch_type,  // Тип условного перехода (0:NONE, 1:BEQ, 2:BNE, 3:BLT, 4:BGE)
     output reg         is_jump,      // Признак безусловного перехода (JMP, JAL)
+    output reg         is_jr,        // Признак регистрового перехода (JR)
     output reg         is_halt       // Признак останова процессора (HALT)
 );
 
@@ -18,11 +20,13 @@ module control_unit (
         alu_op      = 4'b0000;
         alu_b_sel   = 1'b0;
         reg_we      = 1'b0;
+        mem_re      = 1'b0;
         mem_we      = 1'b0;
         wb_sel      = 2'b00;
         flags_we    = 1'b0;
         branch_type = 3'b000;
         is_jump     = 1'b0;
+        is_jr       = 1'b0;
         is_halt     = 1'b0;
 
         case (opcode)
@@ -79,6 +83,7 @@ module control_unit (
                 alu_op    = 4'b0000; // base + offset
                 alu_b_sel = 1'b1;
                 reg_we    = 1'b1;
+                mem_re    = 1'b1;
                 wb_sel    = 2'b01;   // MEM
             end
             6'h0B: begin // SW
@@ -109,6 +114,14 @@ module control_unit (
             6'h12: begin // RAND_LANE
                 reg_we = 1'b1;
                 wb_sel = 2'b10; // RAND
+            end
+            6'h13: begin // JR
+                is_jr = 1'b1;
+            end
+            6'h14: begin // COLLISION_CHK
+                alu_op   = 4'b0111;
+                reg_we   = 1'b1;
+                flags_we = 1'b1;
             end
             6'h3F: begin // HALT
                 is_halt = 1'b1;

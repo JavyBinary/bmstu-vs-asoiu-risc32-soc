@@ -4,9 +4,12 @@ module tb_soc_smoke;
     reg         clk;
     reg         rst_n;
     reg  [1:0]  btn_pins;
+    reg  [7:0]  cfg_switches;
     reg         uart_rx;
     wire        uart_tx;
     wire [63:0] led_matrix;
+    wire [15:0] seg7_data;
+    wire [7:0]  buzzer_tone;
     wire        halted;
 
     soc_top #(
@@ -17,9 +20,12 @@ module tb_soc_smoke;
         .clk(clk),
         .rst_n(rst_n),
         .btn_pins(btn_pins),
+        .cfg_switches(cfg_switches),
         .uart_rx(uart_rx),
         .uart_tx(uart_tx),
         .led_matrix(led_matrix),
+        .seg7_data(seg7_data),
+        .buzzer_tone(buzzer_tone),
         .halted(halted)
     );
 
@@ -31,6 +37,7 @@ module tb_soc_smoke;
         clk = 0;
         rst_n = 0;
         btn_pins = 2'b00;
+        cfg_switches = 8'd0;
         uart_rx = 1;
         cycles = 0;
 
