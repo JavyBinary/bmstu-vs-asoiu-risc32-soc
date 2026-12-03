@@ -1,51 +1,137 @@
 ; ==============================================================================
 ; Курсовая работа: Вычислительные средства АСОИУ (МГТУ им. Н.Э. Баумана, 2026)
-; Студент: Чоботов Л.К., Вариант №20
-; Задача №13 (Оценка «4»): Chat Terminal (Echo)
+; Студент: Чоботов Л.К., ИУ5-51Б, Вариант №20
+; Задача №13 (Оценка «4»): Эхо-терминал UART через MMIO
 ;
-; Описание:
-;   Процессор непрерывно опрашивает UART_STATUS (0x1003).
-;   При получении символа (rx_ready = 1) считывает его из UART_RX_DATA (0x1001).
-;   Если код символа лежит в диапазоне 'a' (0x61) .. 'z' (0x7A),
-;   преобразует его в верхний регистр ('A' .. 'Z') вычитанием 0x20 (32).
-;   Затем ожидает освобождения передатчика (tx_busy = 0)
-;   и отправляет результат в UART_TX_DATA (0x1002).
+; Режимы работы задаются аппаратными переключателями CFG_SWITCHES (0x100F):
+;   0 (по умолчанию) : перевод строчных букв 'a'..'z' в прописные 'A'..'Z'
+;   1                : перевод прописных букв 'A'..'Z' в строчные 'a'..'z'
+;   2                : инверсия регистра букв ('a'..'z' <-> 'A'..'Z')
+;   3                : прозрачное эхо без преобразования
+;   4                : шифр Цезаря (+3 для латинских букв)
 ; ==============================================================================
+
+    .equ MMIO_BASE,  0x1000
+    .equ OFF_RX,     1
+    .equ OFF_TX,     2
+    .equ OFF_STATUS, 3
+    .equ OFF_DISP,   13
+    .equ OFF_CFG,    15
+    .equ CASE_DELTA, 'a' - 'A'
+
+    ; Макрос ожидания установки заданного бита в регистре статуса UART
+    .macro WAIT_BIT_SET base, mask_reg, tmp1, tmp2
+    wait_set_\@:
+        LW   \tmp1, OFF_STATUS(\base)
+        AND  \tmp2, \tmp1, \mask_reg
+        BEQ  wait_set_\@
+    .endm
+
+    ; Макрос ожидания сброса заданного бита в регистре статуса UART
+    .macro WAIT_BIT_CLR base, mask_reg, tmp1, tmp2
+    wait_clr_\@:
+        LW   \tmp1, OFF_STATUS(\base)
+        AND  \tmp2, \tmp1, \mask_reg
+        BNE  wait_clr_\@
+    .endm
 
     .text
     .org 0x000
 
-    ADDI R1, R0, 4096       ; R1 = 0x1000 (Базовый адрес MMIO)
-    ADDI R4, R0, 97         ; R4 = 'a' (0x61 = 97)
-    ADDI R5, R0, 122        ; R5 = 'z' (0x7A = 122)
-    ADDI R6, R0, 32         ; R6 = 32 (0x20) дельта регистра букв
-    ADDI R7, R0, 1          ; R7 = 1 (маска бита 0: rx_ready)
-    ADDI R8, R0, 2          ; R8 = 2 (маска бита 1: tx_busy)
+    LDI  R1, MMIO_BASE          ; R1 = 0x1000 (базовый адрес MMIO)
+    LDI  R4, 'a'                ; R4 = 97
+    LDI  R5, 'z'                ; R5 = 122
+    LDI  R6, CASE_DELTA         ; R6 = 32 (разница между 'a' и 'A')
+    LDI  R7, 0b01               ; R7 = 1 (бит rx_ready)
+    LDI  R8, 0b10               ; R8 = 2 (бит tx_busy)
+    LDI  R10, 'A'               ; R10 = 65
+    LDI  R11, 'Z'               ; R11 = 90
+    LDI  R12, 26                ; R12 = длина латинского алфавита
 
-wait_rx:
-    LW   R2, 3(R1)          ; R2 = MEM[0x1003] (UART_STATUS)
-    AND  R9, R2, R7         ; R9 = R2 & 1 (проверка rx_ready)
-    BEQ  wait_rx            ; Если rx_ready == 0, продолжаем опрос
+main_loop:
+    WAIT_BIT_SET R1, R7, R2, R9
 
-    ; Чтение принятого символа из 0x1001 (чтение сбрасывает rx_ready в аппаратуре)
-    LW   R3, 1(R1)          ; R3 = MEM[0x1001] (UART_RX_DATA)
+    ; Чтение принятого байта (реальное чтение LW по 0x1001 сбрасывает rx_ready)
+    LW   R3, OFF_RX(R1)
 
-    ; Проверка условия: char >= 'a' && char <= 'z'
-    CMP  R3, R4             ; Вычисляем (char - 'a')
-    BLT  wait_tx            ; Если char < 'a', не строчная буква -> отправляем как есть
-    CMP  R5, R3             ; Вычисляем ('z' - char)
-    BLT  wait_tx            ; Если 'z' < char (т.е. char > 'z') -> отправляем как есть
+    ; Чтение аппаратного режима преобразования из CFG_SWITCHES (0x100F)
+    LW   R13, OFF_CFG(R1)
 
-    ; Символ в диапазоне 'a'..'z': перевод в верхний регистр (char = char - 32)
+    LDI  R14, 0
+    CMP  R13, R14
+    BEQ  mode_upper
+
+    LDI  R14, 1
+    CMP  R13, R14
+    BEQ  mode_lower
+
+    LDI  R14, 2
+    CMP  R13, R14
+    BEQ  mode_invert
+
+    LDI  R14, 3
+    CMP  R13, R14
+    BEQ  send_byte
+
+    LDI  R14, 4
+    CMP  R13, R14
+    BEQ  mode_caesar
+
+mode_upper:
+    CMP  R3, R4
+    BLT  send_byte
+    CMP  R5, R3
+    BLT  send_byte
     SUB  R3, R3, R6
+    JMP  send_byte
 
-wait_tx:
-    LW   R2, 3(R1)          ; R2 = MEM[0x1003] (UART_STATUS)
-    AND  R9, R2, R8         ; R9 = R2 & 2 (проверка tx_busy)
-    BNE  wait_tx            ; Если tx_busy != 0, ждем завершения предыдущей передачи
+mode_lower:
+    CMP  R3, R10
+    BLT  send_byte
+    CMP  R11, R3
+    BLT  send_byte
+    ADD  R3, R3, R6
+    JMP  send_byte
 
-    ; Отправка символа в UART_TX_DATA (0x1002)
-    SW   R3, 2(R1)          ; MEM[0x1002] = R3 (старт передачи)
+mode_invert:
+    CMP  R3, R10
+    BLT  send_byte
+    CMP  R11, R3
+    BLT  invert_check_low
+    ADD  R3, R3, R6
+    JMP  send_byte
+invert_check_low:
+    CMP  R3, R4
+    BLT  send_byte
+    CMP  R5, R3
+    BLT  send_byte
+    SUB  R3, R3, R6
+    JMP  send_byte
 
-    ; Возврат к чтению следующего символа
-    JMP  wait_rx
+mode_caesar:
+    CMP  R3, R10
+    BLT  send_byte
+    CMP  R11, R3
+    BLT  caesar_low
+    ADDI R3, R3, 3
+    CMP  R11, R3
+    BGE  send_byte
+    SUB  R3, R3, R12
+    JMP  send_byte
+caesar_low:
+    CMP  R3, R4
+    BLT  send_byte
+    CMP  R5, R3
+    BLT  send_byte
+    ADDI R3, R3, 3
+    CMP  R5, R3
+    BGE  send_byte
+    SUB  R3, R3, R12
+
+send_byte:
+    ; Отображаем преобразованный код символа на порту 0x100D
+    SW   R3, OFF_DISP(R1)
+
+    WAIT_BIT_CLR R1, R8, R2, R9
+    SW   R3, OFF_TX(R1)
+    JMP  main_loop

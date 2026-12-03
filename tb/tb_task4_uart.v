@@ -8,9 +8,12 @@ module tb_task4_uart;
     reg        clk;
     reg        rst_n;
     reg  [1:0] btn_pins;
+    reg  [7:0] cfg_switches;
     reg        uart_rx;
     wire       uart_tx;
     wire [63:0] led_matrix;
+    wire [15:0] seg7_data;
+    wire [7:0]  buzzer_tone;
     wire       halted;
 
     // Инстанцирование SoC Top с параметрами
@@ -22,9 +25,12 @@ module tb_task4_uart;
         .clk(clk),
         .rst_n(rst_n),
         .btn_pins(btn_pins),
+        .cfg_switches(cfg_switches),
         .uart_rx(uart_rx),
         .uart_tx(uart_tx),
         .led_matrix(led_matrix),
+        .seg7_data(seg7_data),
+        .buzzer_tone(buzzer_tone),
         .halted(halted)
     );
 
@@ -107,10 +113,11 @@ module tb_task4_uart;
         $dumpvars(0, tb_task4_uart);
 
         // Начальные условия
-        clk      = 0;
-        rst_n    = 0;
-        btn_pins = 2'b00;
-        uart_rx  = 1'b1; // Idle состояние UART = 1
+        clk          = 0;
+        rst_n        = 0;
+        btn_pins     = 2'b00;
+        cfg_switches = 8'd0;
+        uart_rx      = 1'b1; // Idle состояние UART = 1
 
         // Сброс
         #(CLK_PERIOD * 5);
@@ -166,7 +173,7 @@ module tb_task4_uart;
             $finish;
         end else begin
             $display("\n[FAIL] Output mismatch or incomplete transmission (rx_count = %0d)!", rx_count);
-            $finish;
+            $fatal;
         end
     end
 
@@ -174,7 +181,7 @@ module tb_task4_uart;
     initial begin
         #(CLK_PERIOD * 100000);
         $display("\n[ERROR] Simulation timeout exceeded!");
-        $finish;
+        $fatal;
     end
 
 endmodule
