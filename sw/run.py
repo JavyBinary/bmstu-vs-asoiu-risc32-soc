@@ -576,7 +576,7 @@ from PyQt6 import QtWidgets, QtCore, QtGui
 
 THEMES = {
     "dark": {
-        "name": "Тёмная (FPGA Lab)",
+        "name": "Тёмная",
         "bg": "#0B1120",
         "surface": "#111827",
         "surface_alt": "#1E293B",
@@ -608,7 +608,7 @@ THEMES = {
         "led_off": "#E2E8F0",
     },
     "amber": {
-        "name": "Янтарная (CRT)",
+        "name": "Янтарная",
         "bg": "#120E08",
         "surface": "#1C160D",
         "surface_alt": "#2A2013",
@@ -1277,7 +1277,7 @@ class SocWorkbench(QtWidgets.QMainWindow):
     def __init__(self, standalone_mode=None):
         super().__init__()
         self.standalone_mode = standalone_mode
-        self.setWindowTitle("RISC-32 SoC Workbench — Вариант №20")
+        self.setWindowTitle("Симулятор процессора")
         self.resize(1280, 820)
         self.setMinimumSize(1060, 700)
 
@@ -1333,25 +1333,14 @@ class SocWorkbench(QtWidgets.QMainWindow):
         s_layout.setContentsMargins(14, 16, 14, 16)
         s_layout.setSpacing(6)
 
-        self.side_title = QtWidgets.QLabel("RISC-32 SoC")
-        self.side_sub = QtWidgets.QLabel("ИУ5-51Б | Вариант №20")
-        s_layout.addWidget(self.side_title)
-        s_layout.addWidget(self.side_sub)
-
-        sep = QtWidgets.QFrame()
-        sep.setFixedHeight(1)
-        sep.setObjectName("side_sep")
-        s_layout.addWidget(sep)
-        s_layout.addSpacing(6)
-
         self.nav_btns = []
         nav_items = [
             ("Отладчик ядра", 0),
             ("Осциллограф", 1),
-            ("Ассемблер IDE", 2),
+            ("Ассемблер", 2),
             ("Память RAM", 3),
-            ("Задачи варианта", 4),
-            ("Спецификация ISA", 5),
+            ("Задачи", 4),
+            ("Справочник ISA", 5),
         ]
         for name, idx in nav_items:
             btn = QtWidgets.QPushButton(name)
@@ -1525,8 +1514,6 @@ class SocWorkbench(QtWidgets.QMainWindow):
         self.sidebar.setStyleSheet(
             f"QFrame {{ background: {t['surface']}; border-right: 1px solid {t['border']}; }}"
         )
-        self.side_title.setStyleSheet(f"color: {t['text']}; font-size: 16px; font-weight: 700; border: none;")
-        self.side_sub.setStyleSheet(f"color: {t['muted']}; font-size: 11px; border: none; margin-bottom: 6px;")
         self.theme_lbl.setStyleSheet(f"color: {t['muted']}; font-size: 11px; border: none;")
         self.top_bar.setStyleSheet(
             f"QFrame {{ background: {t['surface']}; border: 1px solid {t['border']}; border-radius: 8px; }}"
@@ -1946,9 +1933,9 @@ class SocWorkbench(QtWidgets.QMainWindow):
 
         self.task_sub_btns = []
         for name, idx in [
-            ("Оценка «3»: Слияние массивов (№24)", 0),
-            ("Оценка «4»: UART Эхо-терминал (№13)", 1),
-            ("Оценка «5»: Ловец капель LED 8x8 (№8)", 2),
+            ("Задача 24: Слияние массивов", 0),
+            ("Задача 13: UART эхо-терминал", 1),
+            ("Задача 8: Матрица LED 8x8", 2),
         ]:
             b = QtWidgets.QPushButton(name)
             b.setCheckable(True)
@@ -2200,7 +2187,7 @@ class SocWorkbench(QtWidgets.QMainWindow):
         hdr.setFixedHeight(42)
         hl = QtWidgets.QHBoxLayout(hdr)
         hl.setContentsMargins(12, 0, 12, 0)
-        hl.addWidget(QtWidgets.QLabel("Задача №8: Интерактивная игра «Ловец капель» (Catch the Drop)"))
+        hl.addWidget(QtWidgets.QLabel("Задача 8: Матрица 8×8 (Catch the Drop)"))
         hl.addStretch()
         self.game_state_badge = QtWidgets.QLabel("ОЖИДАНИЕ")
         self.game_state_badge.setStyleSheet("font-family: Menlo; font-weight: 700; font-size: 11px;")
@@ -2286,14 +2273,14 @@ class SocWorkbench(QtWidgets.QMainWindow):
         self.game_spd_combo.addItem("Медленно (20)", 20)
         self.game_spd_combo.addItem("Нормально (10)", 10)
         self.game_spd_combo.addItem("Быстро (6)", 6)
-        self.game_spd_combo.addItem("Турбо (3)", 3)
+        self.game_spd_combo.addItem("Очень быстро (3)", 3)
         self.game_spd_combo.setCurrentIndex(1)
         self.game_spd_combo.currentIndexChanged.connect(self._on_game_speed_changed)
 
         self.game_width_combo = QtWidgets.QComboBox()
-        self.game_width_combo.addItem("2 пикселя (стандарт)", 2)
-        self.game_width_combo.addItem("1 пиксель (хардкор)", 1)
-        self.game_width_combo.addItem("3 пикселя (широкая)", 3)
+        self.game_width_combo.addItem("2 пикселя", 2)
+        self.game_width_combo.addItem("1 пиксель", 1)
+        self.game_width_combo.addItem("3 пикселя", 3)
         self.game_width_combo.currentIndexChanged.connect(self._on_game_dip_changed)
 
         self.game_miss_combo = QtWidgets.QComboBox()
@@ -2326,7 +2313,7 @@ class SocWorkbench(QtWidgets.QMainWindow):
         self.buzzer_lbl.setStyleSheet("font-size: 11px; font-weight: 600;")
         hwb_l.addWidget(self.buzzer_lbl)
         hwb_l.addStretch()
-        accel_lbl = QtWidgets.QLabel("Ускорение: RAND_LANE (1 такт vs ~45 SW) + COLLISION_CHK (1 такт)")
+        accel_lbl = QtWidgets.QLabel("Инструкции: RAND_LANE, COLLISION_CHK")
         accel_lbl.setObjectName("muted")
         accel_lbl.setStyleSheet("font-size: 10px;")
         hwb_l.addWidget(accel_lbl)
@@ -2465,7 +2452,7 @@ class SocWorkbench(QtWidgets.QMainWindow):
         pass_card.setObjectName("card")
         pc_l = QtWidgets.QVBoxLayout(pass_card)
         pc_l.setContentsMargins(12, 10, 12, 10)
-        h_p = QtWidgets.QLabel("Архитектура процессора RISC-32 SoC (22 инструкции ISA)")
+        h_p = QtWidgets.QLabel("Система команд (22 инструкции) и карта MMIO")
         h_p.setStyleSheet("font-size: 13px; font-weight: 700;")
         pc_l.addWidget(h_p)
         desc = QtWidgets.QLabel(

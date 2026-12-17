@@ -166,7 +166,7 @@ def run_smoke_test(vvp_path):
 def render_cli_frame(st):
     buf = ["\033[H"]
     buf.append(f"{C_BOLD}{C_CYAN}+----------------------------------------------------+{C_RESET}")
-    buf.append(f"{C_BOLD}{C_CYAN}|            CATCH THE DROP (RISC-32 SoC)            |{C_RESET}")
+    buf.append(f"{C_BOLD}{C_CYAN}|                  CATCH THE DROP                    |{C_RESET}")
     buf.append(f"{C_BOLD}{C_CYAN}+----------------------------------------------------+{C_RESET}")
     buf.append(
         f"{C_CYAN}|{C_RESET} Счет: {C_GREEN}{st['score']:3d}{C_RESET} | "
@@ -282,7 +282,7 @@ def run_cli_mode(vvp_path, speed=0.035, drop_ticks=5, cfg=0):
 class GameGUI:
     def __init__(self, root, vvp_path, sim_delay=0.035, drop_ticks=5, cfg=0):
         self.root = root
-        self.root.title("Catch the Drop — RISC-32 SoC")
+        self.root.title("Catch the Drop")
         self.root.geometry("560x740")
         self.root.configure(bg="#FFFFFF")
         self.root.resizable(False, False)
@@ -334,7 +334,7 @@ class GameGUI:
         top_frame = tk.Frame(self.root, bg="#FFFFFF")
         top_frame.pack(fill="x", padx=16, pady=(14, 6))
 
-        tk.Label(top_frame, text="Ловец капель (Catch the Drop)", font=("Arial", 14, "bold"), fg="#0F172A", bg="#FFFFFF").pack()
+        tk.Label(top_frame, text="Catch the Drop", font=("Arial", 14, "bold"), fg="#0F172A", bg="#FFFFFF").pack()
         tk.Label(
             top_frame,
             text="A / D — движение | Пробел — пауза | R — сброс | Q — выход",
